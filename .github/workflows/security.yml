@@ -32,11 +32,10 @@ jobs:
       - name: Run Bandit
         run: bandit -r app/ -ll
 
-      - name: Run Safety
-        uses: pyupio/safety@3.0.1
-        with:
-          api-key: ${{ secrets.SAFETY_API_KEY }}
-          args: scan
+            - name: Run Safety
+        run: |
+          python -m pip install safety
+          safety scan
 
       - name: Build Docker image
         run: docker build -t devsecops-app:${{ github.sha }} .
