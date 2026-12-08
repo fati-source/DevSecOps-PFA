@@ -29,7 +29,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest bandit
+          pip install pytest bandit checkov pip-audit
 
       - name: Run unit tests
         run: python -m pytest -v
@@ -38,12 +38,13 @@ jobs:
         run: bandit -r app/ -ll
 
       - name: Run dependency audit
-        run: |
-          python -m pip install pip-audit
-          pip-audit -r requirements.txt
+        run: pip-audit -r requirements.txt
 
       - name: Build Docker image
         run: docker build -t devsecops-app:${{ github.sha }} .
+
+      - name: Scan Dockerfile with Checkov
+        run: checkov -f Dockerfile --framework dockerfile
 
       - name: Generate SBOM with Syft
         uses: anchore/sbom-action@v0

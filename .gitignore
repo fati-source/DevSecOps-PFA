@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .env
+
+# Security scan reports
+sbom*.json
+trivy-report.json
