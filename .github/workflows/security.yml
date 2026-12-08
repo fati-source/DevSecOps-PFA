@@ -45,6 +45,15 @@ jobs:
       - name: Build Docker image
         run: docker build -t devsecops-app:${{ github.sha }} .
 
+      - name: Generate SBOM with Syft
+        uses: anchore/sbom-action@v0
+        with:
+          image: devsecops-app:${{ github.sha }}
+          format: cyclonedx-json
+          output-file: sbom-cyclonedx.json
+          artifact-name: devsecops-sbom
+          upload-artifact: true
+
       - name: Scan Docker image with Trivy
         uses: aquasecurity/trivy-action@0.35.0
         with:
@@ -54,4 +63,3 @@ jobs:
           ignore-unfixed: true
           vuln-type: 'os,library'
           severity: 'HIGH,CRITICAL'
-
