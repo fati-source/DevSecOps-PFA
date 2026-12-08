@@ -7,3 +7,4 @@ __pycache__/
 # Security scan reports
 sbom*.json
 trivy-report.json
+cosign.key

@@ -1,3 +1,4 @@
+
 name: DevSecOps Security Pipeline
 
 on:
@@ -9,6 +10,10 @@ on:
 jobs:
   security:
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout repository
@@ -40,7 +45,10 @@ jobs:
         run: pip-audit -r requirements.txt
 
       - name: Build Docker image
-        run: docker build -t devsecops-app:${{ github.sha }} .
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          docker build -t "$IMAGE" .
 
       - name: Scan Dockerfile with Checkov
         run: checkov -f Dockerfile --framework dockerfile
@@ -48,7 +56,7 @@ jobs:
       - name: Generate SBOM with Syft
         uses: anchore/sbom-action@v0
         with:
-          image: devsecops-app:${{ github.sha }}
+          image: ${{ env.IMAGE }}
           format: cyclonedx-json
           output-file: sbom-cyclonedx.json
           artifact-name: devsecops-sbom
@@ -57,9 +65,49 @@ jobs:
       - name: Scan Docker image with Trivy
         uses: aquasecurity/trivy-action@0.35.0
         with:
-          image-ref: 'devsecops-app:${{ github.sha }}'
-          format: 'table'
+          image-ref: ${{ env.IMAGE }}
+          format: table
           exit-code: '0'
           ignore-unfixed: true
-          vuln-type: 'os,library'
-          severity: 'HIGH,CRITICAL'
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+
+      - name: Install Cosign
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: sigstore/cosign-installer@v3.9.0
+
+      - name: Login to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push Docker image to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker push "$IMAGE"
+
+      - name: Get Docker image digest
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          DIGEST=$(docker image inspect "$IMAGE" --format='{{index .RepoDigests 0}}')
+          if [ -z "$DIGEST" ] || [ "$DIGEST" = "<no value>" ]; then
+            echo "Unable to retrieve image digest"
+            exit 1
+          fi
+          echo "IMAGE_DIGEST=$DIGEST" >> "$GITHUB_ENV"
+          echo "Image digest: $DIGEST"
+
+      - name: Sign Docker image with Cosign
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY "$IMAGE_DIGEST"
+
+      - name: Verify Docker image signature
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          cosign verify --key cosign.pub "$IMAGE_DIGEST"
