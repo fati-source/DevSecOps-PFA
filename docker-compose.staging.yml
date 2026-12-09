@@ -1,0 +1,12 @@
+
+services:
+  staging:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: devsecops-staging
+    ports:
+      - "5001:5000"
+    environment:
+      APP_HOST: 0.0.0.0
+    restart: unless-stopped

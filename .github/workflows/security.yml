@@ -167,12 +167,44 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      # 20. Install Cosign
+      # 20. Deploy Staging environment
+      - name: Deploy Staging environment
+        run: docker compose -f docker-compose.staging.yml up -d --build
+
+      # 21. Wait for Staging readiness
+      - name: Wait for Staging
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:5001/health; then
+              echo "Staging is ready"
+              exit 0
+            fi
+            echo "Waiting for Staging..."
+            sleep 2
+          done
+
+          echo "Staging failed to start"
+          docker compose -f docker-compose.staging.yml logs
+          exit 1
+
+      # 22. Test Staging endpoints
+      - name: Test Staging endpoints
+        run: |
+          curl -fsS http://127.0.0.1:5001/health | grep -q '"status":"healthy"'
+          curl -fsS http://127.0.0.1:5001/ | grep -q '"status":"success"'
+          echo "Staging endpoint tests passed"
+
+      # 23. Stop Staging environment
+      - name: Stop Staging environment
+        if: always()
+        run: docker compose -f docker-compose.staging.yml down || true
+
+      # 24. Install Cosign
       - name: Install Cosign
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: sigstore/cosign-installer@v3.9.0
 
-      # 21. Authenticate with GHCR
+      # 25. Authenticate with GHCR
       - name: Login to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
@@ -181,12 +213,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 22. Publish Docker image
+      # 26. Publish Docker image
       - name: Push Docker image to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker push "$IMAGE"
 
-      # 23. Retrieve image digest
+      # 27. Retrieve image digest
       - name: Get Docker image digest
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -200,7 +232,7 @@ jobs:
           echo "IMAGE_DIGEST=$DIGEST" >> "$GITHUB_ENV"
           echo "Image digest: $DIGEST"
 
-      # 24. Sign Docker image with Cosign
+      # 28. Sign Docker image with Cosign
       - name: Sign Docker image with Cosign
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -222,7 +254,7 @@ jobs:
 
           cosign sign --yes --key "$KEY_FILE" "$IMAGE_DIGEST"
 
-      # 25. Verify image signature
+      # 29. Verify image signature
       - name: Verify Docker image signature
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
