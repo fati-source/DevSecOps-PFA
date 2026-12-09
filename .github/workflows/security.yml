@@ -83,7 +83,29 @@ jobs:
           vuln-type: os,library
           severity: HIGH,CRITICAL
 
-      # 12. Quality Gate - Block critical vulnerabilities
+      # 12. Generate detailed vulnerability report
+      - name: Generate Trivy vulnerability report
+        uses: aquasecurity/trivy-action@0.35.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: json
+          output: trivy-report.json
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: HIGH,CRITICAL
+
+      # 13. Upload vulnerability report
+      - name: Upload Trivy vulnerability report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-vulnerability-report
+          path: trivy-report.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      # 14. Quality Gate - Block critical vulnerabilities
       - name: Enforce Trivy Quality Gate
         uses: aquasecurity/trivy-action@0.35.0
         with:
@@ -94,7 +116,7 @@ jobs:
           vuln-type: os,library
           severity: CRITICAL
 
-      # 13. Start application for DAST
+      # 15. Start application for DAST
       - name: Start application for DAST
         run: |
           docker run -d \
@@ -102,7 +124,7 @@ jobs:
             -p 5000:5000 \
             "$IMAGE"
 
-      # 14. Wait for application readiness
+      # 16. Wait for application readiness
       - name: Wait for application
         run: |
           for i in {1..30}; do
@@ -118,7 +140,7 @@ jobs:
           docker logs devsecops-app
           exit 1
 
-      # 15. Dynamic Application Security Testing
+      # 17. Dynamic Application Security Testing
       - name: Run OWASP ZAP Baseline Scan
         run: |
           docker run --rm \
@@ -130,12 +152,12 @@ jobs:
             -r zap-report.html \
             -I
 
-      # 16. Stop application after DAST
+      # 18. Stop application after DAST
       - name: Stop DAST application
         if: always()
         run: docker rm -f devsecops-app || true
 
-      # 17. Upload ZAP report
+      # 19. Upload ZAP report
       - name: Upload ZAP report
         if: always()
         uses: actions/upload-artifact@v4
@@ -145,12 +167,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      # 18. Install Cosign
+      # 20. Install Cosign
       - name: Install Cosign
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: sigstore/cosign-installer@v3.9.0
 
-      # 19. Authenticate with GHCR
+      # 21. Authenticate with GHCR
       - name: Login to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@v3
@@ -159,12 +181,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # 20. Publish Docker image
+      # 22. Publish Docker image
       - name: Push Docker image to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: docker push "$IMAGE"
 
-      # 21. Retrieve image digest
+      # 23. Retrieve image digest
       - name: Get Docker image digest
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -178,7 +200,7 @@ jobs:
           echo "IMAGE_DIGEST=$DIGEST" >> "$GITHUB_ENV"
           echo "Image digest: $DIGEST"
 
-      # 22. Sign Docker image with Cosign
+      # 24. Sign Docker image with Cosign
       - name: Sign Docker image with Cosign
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -200,7 +222,7 @@ jobs:
 
           cosign sign --yes --key "$KEY_FILE" "$IMAGE_DIGEST"
 
-      # 23. Verify image signature
+      # 25. Verify image signature
       - name: Verify Docker image signature
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
