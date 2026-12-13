@@ -19,8 +19,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
 # Copy application source code
 COPY app/ ./app/
 
-# Copy Trivy security report
-COPY trivy-current.json ./trivy-current.json
+
 
 # Create database directory and non-root user
 RUN mkdir -p /app/data \
