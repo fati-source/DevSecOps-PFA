@@ -9,4 +9,11 @@ services:
       - "5001:5000"
     environment:
       APP_HOST: 0.0.0.0
+      DATABASE_PATH: /app/data/devsecops.db
+      API_TOKEN: ${API_TOKEN}
+    volumes:
+      - devsecops_data:/app/data
     restart: unless-stopped
+
+volumes:
+  devsecops_data:

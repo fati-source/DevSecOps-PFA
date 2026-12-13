@@ -8,3 +8,12 @@ __pycache__/
 sbom*.json
 trivy-report.json
 cosign.key
+trivy-current.json
+data/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log

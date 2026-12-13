@@ -3,7 +3,6 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# Allow the application to listen inside the Docker container
 ENV APP_HOST=0.0.0.0
 
 # Update system packages
@@ -20,8 +19,12 @@ RUN python -m pip install --no-cache-dir --upgrade pip \
 # Copy application source code
 COPY app/ ./app/
 
-# Create a non-root user
-RUN useradd --create-home --shell /usr/sbin/nologin appuser \
+# Copy Trivy security report
+COPY trivy-current.json ./trivy-current.json
+
+# Create database directory and non-root user
+RUN mkdir -p /app/data \
+    && useradd --create-home --shell /usr/sbin/nologin appuser \
     && chown -R appuser:appuser /app
 
 USER appuser
@@ -32,5 +35,4 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"
 
-CMD ["python", "app/main.py"]
-
+CMD ["python", "-m", "app.main"]

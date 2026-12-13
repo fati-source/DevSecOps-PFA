@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureFlow | DevSecOps Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">🛡 SecureFlow</div>
+
+        <div class="nav-label">MENU PRINCIPAL</div>
+        <a href="#overview" class="nav-link active">Vue générale</a>
+        <a href="#security" class="nav-link">Sécurité</a>
+        <a href="#vulnerabilities" class="nav-link">Vulnérabilités</a>
+        <a href="#reports" class="nav-link">Rapports</a>
+
+        <div class="sidebar-bottom">
+            DevSecOps Security Platform<br>
+            Environment: Staging
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1>Tableau de bord</h1>
+                <p>Surveillance et suivi de la sécurité de l'application</p>
+            </div>
+            <span class="small-tag">ENVIRONNEMENT STAGING</span>
+        </header>
+
+        <section class="banner" id="overview">
+            <div>
+                <h2>Bienvenue sur SecureFlow 🛡</h2>
+                <p>
+                    Plateforme de supervision DevSecOps permettant de suivre
+                    les contrôles de sécurité et les vulnérabilités détectées
+                    dans notre application.
+                </p>
+            </div>
+            <div class="banner-symbol">🔐</div>
+        </section>
+
+        <section class="overview-grid">
+            <article class="overview-card">
+                <h3>Application</h3>
+                <div class="overview-value">Flask</div>
+                <p>Application web Python</p>
+                <span class="status-success">ACTIVE</span>
+            </article>
+
+            <article class="overview-card">
+                <h3>Conteneurisation</h3>
+                <div class="overview-value">Docker</div>
+                <p>Déploiement en environnement staging</p>
+                <span class="status-success">CONFIGURÉ</span>
+            </article>
+
+            <article class="overview-card">
+                <h3>Pipeline CI/CD</h3>
+                <div class="overview-value">GitHub Actions</div>
+                <p>Automatisation des contrôles de sécurité</p>
+                <span class="status-success">CONFIGURÉ</span>
+            </article>
+        </section>
+
+        <section id="security" class="panel" style="margin-top:22px;">
+            <div class="panel-heading">
+                <div>
+                    <h2>Contrôles de sécurité</h2>
+                    <p>Outils intégrés dans le pipeline DevSecOps</p>
+                </div>
+                <span class="small-tag">SECURITY CHECKS</span>
+            </div>
+
+            <div class="scan-grid">
+                <article class="scan-card">
+                    <h3>Bandit</h3>
+                    <p>Analyse statique du code Python.</p>
+                    <span class="status-success">INTÉGRÉ</span>
+                </article>
+
+                <article class="scan-card">
+                    <h3>Trivy</h3>
+                    <p>Détection des vulnérabilités des images Docker.</p>
+                    <span class="status-success">INTÉGRÉ</span>
+                </article>
+
+                <article class="scan-card">
+                    <h3>Checkov</h3>
+                    <p>Analyse de la configuration Infrastructure as Code.</p>
+                    <span class="status-success">INTÉGRÉ</span>
+                </article>
+
+                <article class="scan-card">
+                    <h3>Gitleaks</h3>
+                    <p>Détection des secrets exposés dans le dépôt.</p>
+                    <span class="status-success">INTÉGRÉ</span>
+                </article>
+
+                <article class="scan-card">
+                    <h3>OWASP ZAP</h3>
+                    <p>Tests dynamiques de sécurité de l'application web.</p>
+                    <span class="status-success">INTÉGRÉ</span>
+                </article>
+
+                <article class="scan-card">
+                    <h3>Syft / SBOM</h3>
+                    <p>Génération de l'inventaire des composants logiciels.</p>
+                    <span class="status-success">INTÉGRÉ</span>
+                </article>
+            </div>
+        </section>
+
+        <section id="vulnerabilities" class="content-grid lower-grid" style="margin-top:22px;">
+            <article class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Vulnérabilités détectées</h2>
+                        <p>Résultats détaillés du dernier rapport Trivy JSON</p>
+                    </div>
+                    <span class="small-tag">TRIVY</span>
+                </div>
+
+                {% if trivy.loaded %}
+                <div class="vulnerability-stats">
+                    <div class="vulnerability-total">
+                        <span>Total des vulnérabilités</span>
+                        <strong>{{ trivy.total }}</strong>
+                    </div>
+
+                    <div class="vulnerability-grid">
+                        <div class="vulnerability-item critical">
+                            <span>CRITICAL</span>
+                            <strong>{{ trivy.counts.CRITICAL }}</strong>
+                        </div>
+
+                        <div class="vulnerability-item high">
+                            <span>HIGH</span>
+                            <strong>{{ trivy.counts.HIGH }}</strong>
+                        </div>
+
+                        <div class="vulnerability-item medium">
+                            <span>MEDIUM</span>
+                            <strong>{{ trivy.counts.MEDIUM }}</strong>
+                        </div>
+
+                        <div class="vulnerability-item low">
+                            <span>LOW</span>
+                            <strong>{{ trivy.counts.LOW }}</strong>
+                        </div>
+
+                        <div class="vulnerability-item unknown">
+                            <span>UNKNOWN</span>
+                            <strong>{{ trivy.counts.UNKNOWN }}</strong>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="vulnerability-empty">
+                    <div class="empty-icon">⌕</div>
+                    <strong>Rapport Trivy indisponible</strong>
+                    <p>Impossible de lire le fichier trivy-current.json.</p>
+                </div>
+                {% endif %}
+            </article>
+
+            <article class="panel" id="reports">
+                <div class="panel-heading">
+                    <div>
+                        <h2>Rapports de sécurité</h2>
+                        <p>Artefacts générés par les outils de sécurité</p>
+                    </div>
+                    <span class="small-tag">REPORTS</span>
+                </div>
+
+                <div class="report-row">
+                    <div class="report-icon purple">📄</div>
+                    <div class="report-info">
+                        <strong>Rapport Trivy</strong>
+                        <small>trivy-current.json</small>
+                    </div>
+                    <span class="report-state">DISPONIBLE</span>
+                </div>
+
+                <div class="report-row">
+                    <div class="report-icon orange">📦</div>
+                    <div class="report-info">
+                        <strong>SBOM CycloneDX</strong>
+                        <small>sbom-cyclonedx.json</small>
+                    </div>
+                    <span class="report-state">GÉNÉRÉ</span>
+                </div>
+
+                <div class="report-row">
+                    <div class="report-icon cyan">🔍</div>
+                    <div class="report-info">
+                        <strong>Rapport Trivy complémentaire</strong>
+                        <small>trivy-report.json</small>
+                    </div>
+                    <span class="report-state">DISPONIBLE</span>
+                </div>
+
+                <p class="info-note">
+                    Ces fichiers sont des artefacts produits par les outils
+                    d'analyse du projet.
+                </p>
+            </article>
+        </section>
+
+<section class="panel" id="history" style="margin-top:22px;">
+    <div class="panel-heading">
+        <div>
+            <h2>Historique des scans</h2>
+            <p>Résultats enregistrés dans la base de données SQLite</p>
+        </div>
+        <span class="small-tag">SCAN HISTORY</span>
+    </div>
+
+    {% if scans %}
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; text-align:left;">
+            <thead>
+                <tr>
+                    <th style="padding:12px;">ID</th>
+                    <th style="padding:12px;">Date</th>
+                    <th style="padding:12px;">Critical</th>
+                    <th style="padding:12px;">High</th>
+                    <th style="padding:12px;">Medium</th>
+                    <th style="padding:12px;">Low</th>
+                    <th style="padding:12px;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in scans %}
+                <tr>
+                    <td style="padding:12px;">{{ scan.id }}</td>
+                    <td style="padding:12px;">{{ scan.scanned_at }}</td>
+                    <td style="padding:12px;">{{ scan.critical }}</td>
+                    <td style="padding:12px;">{{ scan.high }}</td>
+                    <td style="padding:12px;">{{ scan.medium }}</td>
+                    <td style="padding:12px;">{{ scan.low }}</td>
+                    <td style="padding:12px;"><strong>{{ scan.total }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>Aucun scan enregistré pour le moment.</p>
+    {% endif %}
+</section>
+
+        <footer class="info-note" style="text-align:center; margin-top:25px;">
+            SecureFlow — DevSecOps Security Dashboard © 2026
+            <br>
+            Dernière mise à jour : {{ current_date }}
+        </footer>
+
+    </main>
+</body>
+</html>
